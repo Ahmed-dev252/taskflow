@@ -12,14 +12,14 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim() || !email || password.length < 6) {
-      setError("Complete all fields. Password must be at least 6 characters.");
+    if (!name.trim() || !email || password.length < 8 || password.length > 72) {
+      setError("Complete all fields. Password must be between 8 and 72 characters.");
       return;
     }
     const response = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, password }) });
     const result = await response.json();
     if (!response.ok) { setError(result.error || "Unable to create account."); return; }
-    localStorage.setItem("taskflow-user", JSON.stringify(result.user)); router.push("/");
+    router.push("/");
   }
   return (
     <main className="auth-shell">
@@ -58,6 +58,8 @@ export default function RegisterPage() {
             <input
               id="password"
               type="password"
+              minLength={8}
+              maxLength={72}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"

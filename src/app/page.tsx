@@ -30,11 +30,17 @@ export default function Home() {
   useEffect(() => { const navigate = (event: MouseEvent) => { const link = (event.target as HTMLElement).closest("a"); const target = link?.getAttribute("href"); const routes: Record<string, string> = { "#dashboard": "/", "#tasks": "/tasks", "#activity": "/activity", "#team": "/team" }; if (target && routes[target]) { event.preventDefault(); router.push(routes[target]); } }; document.addEventListener("click", navigate); return () => document.removeEventListener("click", navigate); }, [router]);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem("taskflow-user");
-    if (!savedUser) { router.replace("/login"); return; }
-    setUser(JSON.parse(savedUser));
     setToday(new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date()));
-    fetch("/api/tasks").then(async response => { if (response.status === 401) { router.replace("/login"); return []; } return response.ok ? response.json() : []; }).then(data => setTasks(data || [])).catch(() => showMessage("Could not load your tasks")).finally(() => setLoading(false));
+    fetch("/api/auth/me").then(async response => {
+      if (!response.ok) { router.replace("/login"); return null; }
+      return response.json();
+    }).then(async session => {
+      if (!session) return;
+      setUser(session.user);
+      const response = await fetch("/api/tasks");
+      if (!response.ok) throw new Error("Could not load tasks");
+      setTasks(await response.json());
+    }).catch(() => showMessage("Could not load your workspace")).finally(() => setLoading(false));
   }, [router]);
 
   const completed = tasks.filter(task => task.status === "done").length;
@@ -66,7 +72,7 @@ export default function Home() {
   function handleDragEnd() { setDragId(null); setDragOver(null); }
   function handleDrop(event: DragEvent<HTMLDivElement>, status: Status) { event.preventDefault(); const id = event.dataTransfer.getData("text/plain") || dragId; setDragId(null); setDragOver(null); if (id) changeStatus(id, status); }
   async function removeTask(id: string) { const response = await fetch(`/api/tasks/${id}`, { method: "DELETE" }); if (response.ok) { setTasks(current => current.filter(task => task.id !== id)); showMessage("Task deleted"); } }
-  async function logout() { await fetch("/api/auth/logout", { method: "POST" }); localStorage.removeItem("taskflow-user"); router.push("/login"); }
+  async function logout() { await fetch("/api/auth/logout", { method: "POST" }); router.push("/login"); }
 
   return <div className="shell">
     <aside className={`sidebar ${menuOpen ? "mobile-open" : ""}`}><div className="brand"><span className="brand-mark">✓</span>TaskFlow</div><nav className="nav" aria-label="Main navigation"><a className="active" href="#dashboard" onClick={() => setMenuOpen(false)}>▦ <span>Dashboard</span></a><a href="#tasks" onClick={() => setMenuOpen(false)}>✧ <span>My Tasks</span></a><a href="#activity" onClick={() => setMenuOpen(false)}>□ <span>Activity</span></a><a href="#team" onClick={() => setMenuOpen(false)}>♧ <span>Team</span></a></nav><div className="sidebar-bottom"><div className="user-mini"><span className="avatar">{user.name.slice(0, 2).toUpperCase()}</span><div><strong>{user.name}</strong><span>{user.email}</span></div></div><button className="logout" onClick={logout}>↪ Sign out</button></div></aside>
