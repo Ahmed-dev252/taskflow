@@ -1,52 +1,113 @@
-# TaskFlow
+﻿# TaskFlow
 
-TaskFlow is a task manager built with Next.js App Router. Users can create an account, organize personal tasks on a three-column board, and change task status by dragging cards or using the status selector.
+**TaskFlow** is a task management web app built with Next.js. Users can create an account, add tasks, and organize them on a three-column board: To do, In progress, and Done. Task status can be changed by dragging and dropping cards or by using the status selector.
 
-## Selected stack
+## Features
 
-- **Application:** Next.js 15, React 19, TypeScript
-- **Styling:** project CSS (`globals.css` and `extra.css`)
-- **Authentication:** email and password, bcrypt password hashes, signed JWT in an HTTP-only cookie
-- **ORM and database:** Prisma with PostgreSQL (Neon recommended for hosting)
-- **Advanced feature:** drag-and-drop task board
+- Email and password registration and sign-in.
+- User-specific task management: create, view, update, and delete tasks.
+- A three-column board for organizing tasks by status.
+- Task categories: Planning, Research, Design, and Development.
+- Authenticated task API routes that scope data to the signed-in user.
+- Activity and Team pages (currently informational UI; they do not persist activity history or provide team collaboration).
 
-Tailwind CSS and third-party OAuth providers are not currently part of this implementation. The Activity and Team pages are informational UI and do not yet provide persisted activity history or collaboration.
+## Technology stack
 
-## Run locally
-
-1. Install dependencies with `npm install`.
-2. Create a PostgreSQL database and copy its pooled URL to `DATABASE_URL` and direct URL to `DIRECT_URL` in `.env`; set a private `AUTH_SECRET`. Keep `.env` out of source control.
-3. Run `npm run db:migrate` to create/update the development schema.
-4. Run `npm run dev` and open `http://localhost:3000`.
-
-Useful commands:
-
-| Command | Purpose |
+| Area | Technology |
 | --- | --- |
-| `npm run dev` | Start the local development server |
-| `npm run typecheck` | Check TypeScript types |
-| `npm run lint` | Run ESLint |
-| `npm run db:generate` | Generate the Prisma client |
-| `npm run db:migrate` | Create and apply a development migration |
-| `npm run db:deploy` | Apply committed migrations to the configured deployment database |
+| Web app | Next.js 15 (App Router), React 19, TypeScript |
+| Styling | Project CSS (`globals.css`, `extra.css`) |
+| Authentication | bcrypt password hashing, signed JWT, HTTP-only cookie |
+| Database and ORM | PostgreSQL and Prisma 6 |
+
+Tailwind CSS and third-party OAuth providers are not part of the current implementation.
+
+## Requirements
+
+- Node.js and npm
+- A PostgreSQL database
+- `DATABASE_URL`, `DIRECT_URL`, and `AUTH_SECRET` environment variables
+
+## Installation and local development
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Copy `.env.example` to `.env`, then add your PostgreSQL connection details and a private `AUTH_SECRET`. Do not commit `.env` or publish its contents.
+
+   ```env
+   DATABASE_URL="postgresql://..."
+   DIRECT_URL="postgresql://..."
+   AUTH_SECRET="use-a-long-random-secret"
+   ```
+
+   Set `DATABASE_URL` to your database connection URL and `DIRECT_URL` to a direct connection used by Prisma migrations. If your provider (for example, Neon) offers separate pooled and direct URLs, use the appropriate URL for each variable.
+
+3. Create and apply the development migration:
+
+   ```bash
+   npm run db:migrate
+   ```
+
+4. Start the development server and open `http://localhost:3000`:
+
+   ```bash
+   npm run dev
+   ```
+
+## Useful commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
 | `npm run build` | Build the production app |
+| `npm run start` | Start the production build |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Check TypeScript types |
+| `npm run db:generate` | Generate the Prisma Client |
+| `npm run db:migrate` | Create and apply a development migration |
+| `npm run db:deploy` | Apply committed migrations to the configured database |
 
-## API overview
+## API
 
-- `POST /api/auth/register` — create an account and session
-- `POST /api/auth/login` — create a session
-- `POST /api/auth/logout` — clear the session cookie
-- `GET /api/auth/me` — return the authenticated user
-- `GET, POST /api/tasks` — list or create the signed-in user's tasks
-- `GET, PUT, DELETE /api/tasks/:id` — access or modify one of that user's tasks
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Create an account and session |
+| `POST` | `/api/auth/login` | Start a user session |
+| `POST` | `/api/auth/logout` | Clear the session cookie |
+| `GET` | `/api/auth/me` | Return the signed-in user |
+| `GET` | `/api/tasks` | List the user's tasks |
+| `POST` | `/api/tasks` | Create a task |
+| `GET` | `/api/tasks/:id` | Retrieve a task |
+| `PUT` | `/api/tasks/:id` | Update a task |
+| `DELETE` | `/api/tasks/:id` | Delete a task |
 
-Task API endpoints require a valid session and scope task queries to the authenticated user.
+The `/api/tasks` endpoints require a valid session. A user can access only tasks associated with their account.
 
-## Before production deployment
+## Project structure
 
-- Configure `DATABASE_URL` (pooled) and `DIRECT_URL` (direct) plus a unique, high-entropy `AUTH_SECRET` in the deployment provider's environment settings; never commit real credentials.
-- Run `npm run db:deploy` once against the production database after setting up the initial migration. Keep Preview and Production databases separate.
-- Confirm the app can register, sign in, and retain tasks after redeployment.
-- Build and manually review the deployed app, including mobile layout and unauthenticated access.
+```text
+prisma/          Database schema and migrations
+public/          Public assets and service worker
+src/app/         Next.js pages and API routes
+src/components/  Shared UI components
+src/lib/         Authentication, Prisma, and task validation
+```
 
-The existing local SQLite file is not automatically copied into PostgreSQL; export/import any local accounts and tasks you need to keep before switching your local `.env` to Neon. Production deployment is not complete until the database, environment variables, and Vercel project are configured.
+## Production deployment
+
+- Configure `DATABASE_URL`, `DIRECT_URL`, and a unique, high-entropy `AUTH_SECRET` in your hosting provider's environment settings.
+- Keep Preview and Production databases separate.
+- Once the initial migration is ready, apply committed migrations to the production database:
+
+  ```bash
+  npm run db:deploy
+  ```
+
+- Confirm that registration, sign-in, and task persistence work after deployment.
+- Review the deployed app, including mobile layouts and unauthenticated access.
+
+Database configuration, environment variables, and the Vercel project (or another hosting provider) must be set up separately. This README does not imply that the app has already been deployed.
